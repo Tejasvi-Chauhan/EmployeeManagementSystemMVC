@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using EmployeeManagementSystemMVC.Data;
 using EmployeeManagementSystemMVC.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeManagementSystemMVC.Controllers
 {
@@ -14,9 +15,9 @@ namespace EmployeeManagementSystemMVC.Controllers
 
         }
       
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            var employee = _context.Employees.ToList();
+            var employee = await _context.Employees.ToListAsync();
             return View(employee);
         }
         public IActionResult Create()
@@ -24,19 +25,29 @@ namespace EmployeeManagementSystemMVC.Controllers
             return View();
         }
         [HttpPost]
-        public IActionResult Create(Employee em)
+        public async Task<IActionResult> Create(Employee em)
         {
-            if (ModelState.IsValid)
+            try
             {
-                _context.Employees.Add(em);
-                _context.SaveChanges();
-                return RedirectToAction("Index");
+                if (ModelState.IsValid)
+                {
+                    await _context.Employees.AddAsync(em);
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction("Index");
+                }
+                return View();
             }
-             return View();
-        }
-        public IActionResult Edit(int id)
+            catch (Exception ex)
+            {
+               
+                Console.WriteLine($"An error occurred while creating an employee: {ex.Message}");
+                ModelState.AddModelError(string.Empty, "An error occurred while creating the employee. Please try again.");
+                return View();
+            }
+            }
+        public async Task<IActionResult> Edit(int id)
         {
-            var employee = _context.Employees.Find(id);
+            var employee = await _context.Employees.FindAsync(id);
             if (employee == null)
                 {
                 return NotFound();
@@ -45,41 +56,60 @@ namespace EmployeeManagementSystemMVC.Controllers
             return View(employee);
         }
         [HttpPost]
-        public IActionResult Edit(int id, Employee em)
+        public async Task<IActionResult> Edit(int id, Employee em)
         {
-            var employee = _context.Employees.Find(id);
-            if(employee == null) {
-                return NotFound();
-            }
-            if (ModelState.IsValid)
+            try
             {
-                employee.Name = em.Name;
-                employee.Email = em.Email;
-                employee.Department = em.Department;
-                employee.Salary = em.Salary;
-                _context.Employees.Update(employee);
-                _context.SaveChanges();
+                var employee = await _context.Employees.FindAsync(id);
+                if (employee == null)
+                {
+                    return NotFound();
+                }
+                if (ModelState.IsValid)
+                {
+                    employee.Name = em.Name;
+                    employee.Email = em.Email;
+                    employee.Department = em.Department;
+                    employee.Salary = em.Salary;
+                    _context.Employees.Update(employee);
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction("Index");
+
+                }
+
+                return View();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while editing the employee: {ex.Message}");
+                ModelState.AddModelError(string.Empty, "An error occurred while editing the employee. Please try again.");
+                return View();
+            }
+
+        }
+
+        public async Task<IActionResult> Delete(int id)
+        {
+            try
+            {
+                var employee = await _context.Employees.FindAsync(id);
+
+                if (employee == null)
+                {
+                    return NotFound();
+                }
+                _context.Employees.Remove(employee);
+                await _context.SaveChangesAsync();
                 return RedirectToAction("Index");
 
             }
-
-            return View();
-
-        }
-        
-        public IActionResult Delete(int id )
-        {
-            var employee = _context.Employees.Find(id);
-
-            if (employee == null)
+            catch (Exception ex)
             {
-                return NotFound();
-            }
-            _context.Employees.Remove(employee);
-            _context.SaveChanges();
-            return RedirectToAction("Index");
+                Console.WriteLine($"An error occurred while deleting the employee: {ex.Message}");
+                ModelState.AddModelError(string.Empty, "An error occurred while deleting the employee. Please try again.");
+                return RedirectToAction("Index");
 
-         
+            }
         }
     }
 }
